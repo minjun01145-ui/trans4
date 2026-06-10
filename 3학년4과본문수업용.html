@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>영어 수업 자료 - Holes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nanum Gothic', sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; transition: background 0.5s ease; }
+        body::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 0; }
+        #game-container { position: relative; z-index: 1; background: rgba(255, 255, 255, 0.9); padding: 5vw; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center; width: 90%; max-width: 1000px; }
+        .sentence-display { font-size: 3vw; font-weight: bold; margin-bottom: 3vw; color: #333; line-height: 1.4; }
+        .drop-zone { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; margin-bottom: 3vw; min-height: 5vw; border-bottom: 0.3vw dashed #fbc02d; padding-bottom: 2vw; }
+        .word-btn { padding: 1vw 2vw; background-color: #fbc02d; border: none; border-radius: 10px; cursor: pointer; font-size: 2vw; color: white; transition: transform 0.2s, background 0.3s; font-family: inherit; }
+        .word-btn:hover { background-color: #f9a825; transform: scale(1.05); }
+        .nav-btn { margin-top: 3vw; padding: 1.5vw 4vw; background-color: #4caf50; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 2vw; display: none; font-family: inherit; }
+        #start-btn { padding: 2vw 5vw; font-size: 2.5vw; background-color: #2196f3; color: white; border: none; border-radius: 15px; cursor: pointer; font-family: inherit; }
+        .wrong-shake { animation: shake-red 0.5s; }
+        @keyframes shake-red {
+            0% { transform: translateX(0); background-color: #fbc02d; }
+            20% { transform: translateX(-10px); background-color: #f44336; }
+            40% { transform: translateX(10px); background-color: #f44336; }
+            100% { transform: translateX(0); background-color: #fbc02d; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen"><button id="start-btn" onclick="startGame()">수업 시작하기</button></div>
+    <div id="game-content" style="display:none;">
+        <div id="sentence" class="sentence-display"></div>
+        <div id="drop-zone" class="drop-zone"></div>
+        <div id="buttons" class="drop-zone"></div>
+        <button id="next-btn" class="nav-btn" onclick="nextSentence()">다음 문장으로 →</button>
+    </div>
+</div>
+
+<script>
+    // 오디오 객체 직접 생성 (안정적인 소스)
+    const correctSound = new Audio('https://freesound.org/data/previews/320/320655_5260872-lq.mp3');
+    const wrongSound = new Audio('https://freesound.org/data/previews/421/421735_7817452-lq.mp3');
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-content').style.display = 'block';
+        loadSentence();
+    }
+
+    const data = [
+        { eng: "\"Dig harder, / Stanley!\"", img: "https://images.unsplash.com/photo-1509316785289-025f5b846b35", chunks: ["더 열심히 파,", "Stanley!"] },
+        { eng: "The harder you dig, / the faster / you’ll finish!\" / yelled Mr. Sir.", img: "https://images.unsplash.com/photo-1509316785289-025f5b846b35", chunks: ["네가 더 열심히 팔수록,", "더 빨리", "너는 끝낼 것이다\"", "Mr. Sir가 소리쳤다."] },
+        { eng: "Stanley Yelnats couldn’t dig / any harder / since / every single muscle hurt.", img: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b", chunks: ["Stanley Yelnats는 팔 수가 없었다", "더 이상 열심히", "왜냐면", "모든 근육이 아팠기 때문에."] },
+        { eng: "He was / thirsty and hungry.", img: "https://images.unsplash.com/photo-1585421514738-01798e348b17", chunks: ["그는 (~한 상태)였다", "목이 마르고 배가 고픈."] },
+        { eng: "He wanted / to go home.", img: "https://images.unsplash.com/photo-1469041797191-50ace28483c3", chunks: ["그는 원했다", "집에 가는 것을."] },
+        { eng: "Unfortunately / Stanley’s home / for the next 18 months / would be right here, / at Camp Green Lake.", img: "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc", chunks: ["불행히도", "Stanley의 집은", "앞으로 18개월 동안", "바로 이곳이 될 것이었다,", "초록 호수 캠프."] },
+        { eng: "Camp Green Lake was / a terrible name.", img: "https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc", chunks: ["초록 호수 캠프는 ~였다", "끔찍한 이름."] },
+        { eng: "It wasn’t / green / and there was / no lake.", img: "https://images.unsplash.com/photo-1533157502752-32a22026af24", chunks: ["그곳은 ~아니었다", "초록색이", "그리고 ~가 없었다", "호수가."] },
+        { eng: "Camp Green Lake was / hot / and / full of sand.", img: "https://images.unsplash.com/photo-1509316785289-025f5b846b35", chunks: ["초록 호수 캠프는", "더웠다", "그리고", "모래로 가득 차있었다."] },
+        { eng: "In fact, / it wasn’t even / a camp.", img: "https://images.unsplash.com/photo-1533157502752-32a22026af24", chunks: ["사실,", "그곳은 심지어", "캠프도 아니었다."] },
+        { eng: "It was / a place / for bad boys.", img: "https://images.unsplash.com/photo-1506089675276-857c6bbf8858", chunks: ["그곳은", "장소였다", "나쁜 소년들을 위한."] },
+        { eng: "Then / what was / a good boy like Stanley / doing here?", img: "https://images.unsplash.com/photo-1484820986637-7ec3e85b394f", chunks: ["그렇다면", "무엇을", "Stanley와 같은 착한 소년이", "여기서 하고 있었을까?"] },
+        { eng: "He was sent / to the camp / for stealing / a pair of sneakers.", img: "https://images.unsplash.com/photo-1514989940723-e8e51635b782", chunks: ["그는 보내졌다", "그 캠프로", "훔친 것 때문에", "운동화 한 켤레를."] },
+        { eng: "Stanley didn’t really steal / a pair of sneakers.", img: "https://images.unsplash.com/photo-1514989940723-e8e51635b782", chunks: ["Stanley는 사실 훔치지 않았다", "운동화 한 켤레를."] },
+        { eng: "He was / just / in the wrong place / at the wrong time.", img: "https://images.unsplash.com/photo-1501139083538-0139583c060f", chunks: ["그는 있었다", "단지", "잘못된 장소에", "잘못된 시간에."] },
+        { eng: "One day, / he was walking home / from school.", img: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b", chunks: ["어느 날,", "그는 집으로 걸어가고 있었다", "학교에서."] },
+        { eng: "Suddenly, / a pair of old sneakers / fell / from the sky.", img: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77", chunks: ["갑자기,", "낡은 운동화 한 켤레가", "떨어졌다", "하늘에서."] },
+        { eng: "The sneakers / hit him / on the head.", img: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77", chunks: ["그 운동화는", "그를 쳤다", "머리에."] },
+        { eng: "He started running / with the sneakers / to tell his father / what happened.", img: "https://images.unsplash.com/photo-1504280145224-b5297394985c", chunks: ["그는 뛰기 시작했다", "운동화를 들고", "아버지에게 말하기 위해", "무슨 일이 일어났는지."] },
+        { eng: "A few minutes later, / the police / stopped / Stanley / and asked him / why he was running.", img: "https://images.unsplash.com/photo-1555990207-6b43ea7a2d82", chunks: ["몇 분 후,", "경찰이", "세웠다", "Stanley를", "그리고 그에게 물었다", "왜 뛰고 있는지."] },
+        { eng: "Unfortunately / for Stanley, / the sneakers belonged / to a famous baseball player, / Clyde Livingstone.", img: "https://images.unsplash.com/photo-1508344928928-7137b29de218", chunks: ["불행하게도", "Stanley에게,", "그 운동화는 속해 있었다(것이었다)", "유명한 야구 선수인", "Clyde Livingstone에게."] },
+        { eng: "That was / why Stanley ended up / at Camp Green Lake.", img: "https://images.unsplash.com/photo-1533157502752-32a22026af24", chunks: ["그것이 ~였다", "Stanley가 결국 오게 된 이유", "초록 호수 캠프에."] },
+        { eng: "Stanley was assigned / to Group D / in the camp.", img: "https://images.unsplash.com/photo-1529156069898-49953eb1f5ba", chunks: ["Stanley는 배정되었다", "D 그룹에", "캠프에서."] },
+        { eng: "There were / six other boys / in Stanley’s group.", img: "https://images.unsplash.com/photo-1529156069898-49953eb1f5ba", chunks: ["있었다", "여섯 명의 다른 소년들이", "Stanley의 그룹에는."] },
+        { eng: "They all had / cool names / like X-Ray, Zigzag and Zero.", img: "https://images.unsplash.com/photo-1529156069898-49953eb1f5ba", chunks: ["그들은 모두 가지고 있었다", "멋진 이름들을", "X-Ray, Zigzag, 그리고 Zero와 같은."] },
+        { eng: "Each boy / had to dig / one hole / every day.", img: "https://images.unsplash.com/photo-1509316785289-025f5b846b35", chunks: ["각 소년은", "파야 했다", "구덩이를 하나씩", "매일."] },
+        { eng: "It had to be / about 150cm deep / and 150cm wide.", img: "https://images.unsplash.com/photo-1509316785289-025f5b846b35", chunks: ["그것은 ~여야 했다", "깊이가 약 150cm", "그리고 너비가 150cm."] },
+        { eng: "Mr. Sir said, / \"You are digging / to build character.\"", img: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8", chunks: ["Mr. Sir는 말했다,", "\"너희들은 구덩이를 파는 거다", "인격을 수양하기 위해.\""] },
+        { eng: "The more Stanley dug, / the stronger he became.", img: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48", chunks: ["Stanley가 구덩이를 더 많이 팔수록,", "그는 더 강해졌다."] },
+        { eng: "It took less time / to finish his hole / each day.", img: "https://images.unsplash.com/photo-1499558008643-5bc52b1154fc", chunks: ["시간이 덜 걸렸다", "그의 구덩이를 다 파는 데", "매일."] },
+        { eng: "In his second week, / as Stanley was finishing his hole, / he saw / something shiny / in the dirt.", img: "https://images.unsplash.com/photo-1530514197415-3b10ce766ce8", chunks: ["둘째 주에,", "Stanley가 구덩이를 다 파갈 때쯤,", "그는 보았다", "반짝이는 것을", "흙 속에서."] },
+        { eng: "Stanley’s heart / beat faster.", img: "https://images.unsplash.com/photo-1504593811423-6dd665756598", chunks: ["Stanley의 심장이", "더 빨리 뛰었다."] },
+        { eng: "He heard / that anyone / who found something interesting / would be given / the day off.", img: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8", chunks: ["그는 들었다", "누구든", "흥미로운 것을 발견한 사람은", "받을 것이라고", "하루 휴가를."] },
+        { eng: "He carefully picked up / the shiny object / and brushed off / the dirt.", img: "https://images.unsplash.com/photo-1530514197415-3b10ce766ce8", chunks: ["그는 조심스럽게 집어 들었다", "그 반짝이는 물건을", "그리고 털어냈다", "흙을."] },
+        { eng: "It was / a small gold tube.", img: "https://images.unsplash.com/photo-1610375461246-83df859d849d", chunks: ["그것은 ~였다", "작은 금색 튜브(관)."] },
+        { eng: "But / it couldn’t be / real gold / since it was / too light.", img: "https://images.unsplash.com/photo-1610375461246-83df859d849d", chunks: ["하지만", "그것은 ~일 리 없었다", "진짜 금", "그것이 ~였기 때문에", "너무 가벼운."] },
+        { eng: "There were / two letters, KB, / at the bottom of the tube.", img: "https://images.unsplash.com/photo-1610375461246-83df859d849d", chunks: ["있었다", "KB라는 두 글자가", "그 튜브의 바닥에는."] },
+        { eng: "What / did KB / stand for?", img: "https://images.unsplash.com/photo-1517672651691-24622a91b550", chunks: ["무엇을", "KB는", "의미하는 것일까?"] },
+        { eng: "Stanley’s heart / beat / even faster.", img: "https://images.unsplash.com/photo-1504593811423-6dd665756598", chunks: ["Stanley의 심장은", "뛰었다", "훨씬 더 빨리."] }
+    ];
+
+    let currentIndex = 0, completedCount = 0;
+
+    function loadSentence() {
+        const item = data[currentIndex];
+        document.body.style.backgroundImage = `url('${item.img}')`; 
+        document.getElementById('sentence').innerText = item.eng;
+        const dropZone = document.getElementById('drop-zone');
+        const btnZone = document.getElementById('buttons');
+        dropZone.innerHTML = '';
+        btnZone.innerHTML = '';
+        completedCount = 0;
+        document.getElementById('next-btn').style.display = 'none';
+
+        const shuffled = [...item.chunks].sort(() => Math.random() - 0.5);
+        shuffled.forEach((text) => {
+            const btn = document.createElement('button');
+            btn.className = 'word-btn';
+            btn.innerText = text;
+            btn.onclick = () => {
+                if (text === item.chunks[completedCount]) {
+                    correctSound.currentTime = 0; 
+                    correctSound.play();
+                    dropZone.appendChild(btn); 
+                    btn.onclick = null;
+                    completedCount++;
+                    if (completedCount === item.chunks.length) {
+                        document.getElementById('next-btn').style.display = 'inline-block';
+                    }
+                } else {
+                    wrongSound.currentTime = 0; 
+                    wrongSound.play();
+                    btn.classList.add('wrong-shake');
+                    setTimeout(() => btn.classList.remove('wrong-shake'), 500);
+                }
+            };
+            btnZone.appendChild(btn);
+        });
+    }
+
+    function nextSentence() {
+        currentIndex = (currentIndex + 1) % data.length;
+        loadSentence();
+    }
+</script>
+</body>
+</html>
